@@ -11,7 +11,7 @@ readonly -a apt_packages=(
 
 mise_bootstrap_config() {
   cat <<'TOML'
-# Managed by wsl-bootstrap. Set overrides in ~/.config/mise/config.toml.
+# Managed by env-bootstrap. Set overrides in ~/.config/mise/config.toml.
 [tools]
 # opencode's npm postinstall script needs node.
 node = "lts"
@@ -74,7 +74,7 @@ install_mise() (
   fi
 
   mkdir -p "$mise_config"
-  mise_bootstrap_config > "$mise_config/wsl-bootstrap.toml"
+  mise_bootstrap_config > "$mise_config/env-bootstrap.toml"
 
   cd "$HOME"
   "$mise_bin" install --yes

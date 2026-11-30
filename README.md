@@ -1,4 +1,4 @@
-# wsl-bootstrap
+# env-bootstrap
 
 > [!WARNING]
 > **Work in progress.** This is a personal toolkit under active development,
@@ -50,7 +50,7 @@ Run this command in a WSL terminal. Enter your Linux password if `sudo` prompts.
 Use the same command for the first run and later runs.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/wulfstar/wsl-bootstrap/main/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/wulfstar/env-bootstrap/main/bootstrap.sh | bash
 ```
 
 ### After the first run
@@ -64,7 +64,7 @@ Edit the **Package configuration** section at the top of `bootstrap.sh`.
 Add apt packages to the `apt_packages` array. Add mise tools or change their
 default versions in the `[tools]` table inside `mise_bootstrap_config`.
 
-The script writes its tool list to `~/.config/mise/conf.d/wsl-bootstrap.toml`
+The script writes its tool list to `~/.config/mise/conf.d/env-bootstrap.toml`
 and overwrites that file on each run. To pin a different version, set it in
 `~/.config/mise/config.toml` instead. That file takes priority. For example:
 
