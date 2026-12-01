@@ -44,8 +44,11 @@ configure_sudo() (
   rule=$(mktemp)
   trap 'rm -f -- "$rule"' EXIT
   printf '"%s" ALL=(ALL:ALL) NOPASSWD: ALL\n' "$user" > "$rule"
-  "$sudo_cmd" /usr/sbin/visudo -cf "$rule"
-  "$sudo_cmd" install -o root -g root -m 0440 "$rule" "/etc/sudoers.d/99-wsl-$user"
+  sudoers_file=/etc/sudoers.d/99-env-bootstrap-$user
+  if ! "$sudo_cmd" cmp -s -- "$rule" "$sudoers_file"; then
+    "$sudo_cmd" /usr/sbin/visudo -cf "$rule"
+    "$sudo_cmd" install -o root -g root -m 0440 "$rule" "$sudoers_file"
+  fi
   sudo -kn -- /usr/bin/true
 )
 
@@ -65,19 +68,21 @@ install_apt_packages() {
 
 install_mise() (
   mise_bin=$HOME/.local/bin/mise
-  mise_config=$HOME/.config/mise/conf.d
+  mise_config=$HOME/.config/mise/conf.d/env-bootstrap.toml
   bashrc=$HOME/.bashrc
+
+  if [[ ! -e $mise_config && ! -L $mise_config ]]; then
+    mkdir -p "${mise_config%/*}"
+    mise_bootstrap_config > "$mise_config"
+  fi
 
   if [[ ! -x $mise_bin ]]; then
     curl -fsSL https://mise.run |
       MISE_INSTALL_PATH="$mise_bin" MISE_INSTALL_HELP=0 sh
+    cd "$HOME"
+    "$mise_bin" install --yes
   fi
 
-  mkdir -p "$mise_config"
-  mise_bootstrap_config > "$mise_config/env-bootstrap.toml"
-
-  cd "$HOME"
-  "$mise_bin" install --yes
   if [[ ! -e $bashrc ]] || ! grep -Fxq '# BEGIN wsl-bootstrap mise' "$bashrc"; then
     cat >> "$bashrc" <<'BASHRC'
 
@@ -101,9 +106,8 @@ BASH
 
 configure_joe() {
   local joerc=$HOME/.joerc option
-  if [[ ! -e $joerc ]]; then
-    cp /etc/joe/joerc "$joerc"
-  fi
+  [[ ! -e $joerc && ! -L $joerc ]] || return 0
+  cp /etc/joe/joerc "$joerc"
 
   # Use the C locale to preserve non-UTF-8 bytes in joerc.
   local -x LC_ALL=C

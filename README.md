@@ -14,24 +14,28 @@ Use `bootstrap.sh` to set up your WSL environment with one command.
 The standalone Bash script runs on your local WSL machine and:
 
 1. Checks that you are a regular user, not `root`, and that you can use `sudo`.
-2. Adds a rule to `/etc/sudoers.d/99-wsl-<your-username>` so you can run `sudo`
-   without a password, then confirms that it works.
+2. Adds a rule to `/etc/sudoers.d/99-env-bootstrap-<your-username>` so you can run `sudo`
+   without a password. It leaves a matching rule untouched and always confirms
+   that passwordless `sudo` works.
 3. Installs missing apt packages (`git` and `joe`).
 4. Installs [mise](https://mise.jdx.dev) to `~/.local/bin/mise` and activates it
    in `~/.bashrc`.
-5. Uses mise to install these tools for your user: `node` (LTS, needed by
+5. Creates the bootstrap mise config if it is missing. When it installs the
+   mise binary, it also installs the configured tools: `node` (LTS, needed by
    `opencode`), `opencode`, `nushell` (`nu`), `uv`, `bat`, `age`, `sops`, and
-   `claude` (Claude Code). `claude` and `opencode` are excluded from mise's
-   `minimum_release_age`, so they can upgrade as soon as a release is out.
+   `claude` (Claude Code) by default. `claude` and `opencode` are excluded from
+   mise's `minimum_release_age`, so they can upgrade as soon as a release is out.
 6. Clones [dotfiles](https://github.com/wulfstar/dotfiles) to `~/.dotfiles` and
    uses its `d-msource-add` command to source `~/.dotfiles/dotfiles.sh` from a
    managed block at the end of `~/.bashrc`. An existing `~/.dotfiles` clone is
    not updated; run `git -C ~/.dotfiles pull --ff-only` for that.
 7. Copies `/etc/joe/joerc` to `~/.joerc` if needed and turns off backup and
-   `DEADJOE` files in `~/.joerc`.
+   `DEADJOE` files in the new copy. An existing `~/.joerc` is left untouched.
 
-You can run the script again at any time. It installs missing tools and keeps
-your existing dotfiles checkout.
+You can run the script again at any time. It installs missing apt packages and
+keeps your existing dotfiles checkout. If `~/.local/bin/mise` is already
+executable, the script skips mise and tool installation. To install missing mise
+tools, run `~/.local/bin/mise install` from your home directory.
 
 > **Security note:** Passwordless `sudo` lets any process running as your user
 > get root access without a password. Use it only on a personal WSL machine.
@@ -65,7 +69,8 @@ Add apt packages to the `apt_packages` array. Add mise tools or change their
 default versions in the `[tools]` table inside `mise_bootstrap_config`.
 
 The script writes its tool list to `~/.config/mise/conf.d/env-bootstrap.toml`
-and overwrites that file on each run. To pin a different version, set it in
+only if that file is missing. To apply changes from the script to an existing
+setup, edit the existing file. To pin a different version, set it in
 `~/.config/mise/config.toml` instead. That file takes priority. For example:
 
 ```toml
@@ -78,9 +83,9 @@ To upgrade installed tools, run `mise upgrade`.
 ### JOE settings
 
 JOE reads `~/.joerc` instead of `/etc/joe/joerc`, so changes from later `joe`
-package updates do not reach your copy. The script edits the two options in an
-existing `~/.joerc` without replacing it with the system defaults. To reset to
-the current system file, remove `~/.joerc` and run the script again.
+package updates do not reach your copy. To recreate `~/.joerc` from the current
+system defaults with backups and `DEADJOE` files disabled, move your existing
+`~/.joerc` out of the way and run the script again.
 
 ### From a local checkout
 
